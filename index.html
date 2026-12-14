@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carta de MyN</title>
+<style>
+  /* Diseño: una sola columna, como una carta de mesa */
+  :root {
+    --fondo: #fbfaf7;
+    --texto: #23201d;
+    --rojo: #8e2418;
+    --amarillo: #f2b51d;
+    --linea: #ddd6ca;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --fondo: #1d1a18; --texto: #f3eee6; --rojo: #a93426; --amarillo: #f2b51d; --linea: #403a34;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --fondo: #1d1a18; --texto: #f3eee6; --rojo: #a93426; --amarillo: #f2b51d; --linea: #403a34;
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    background: var(--fondo);
+    color: var(--texto);
+    font-family: system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .pagina {
+    max-width: 520px;
+    margin: 0 auto;
+    padding-block: 20px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  header {
+    background: var(--rojo);
+    color: #fff;
+    text-align: center;
+    padding: 28px 16px;
+    border-bottom: 8px solid var(--amarillo);
+  }
+  header h1 { font-family: Georgia, serif; font-size: 3rem; margin: 0; }
+  header p { margin: 4px 0 0; }
+  h2 { font-family: Georgia, serif; margin: 28px 0 8px; }
+
+  .plato {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--linea);
+  }
+  .plato strong { display: block; }
+  .controles { display: flex; align-items: center; gap: 10px; }
+  .controles button {
+    width: 36px; height: 36px;
+    border: 2px solid var(--amarillo);
+    background: transparent;
+    color: var(--texto);
+    border-radius: 50%;
+    font-size: 1.2rem;
+    cursor: pointer;
+  }
+  .total { font-size: 1.3rem; font-weight: bold; text-align: right; }
+  .pedir {
+    display: block;
+    text-align: center;
+    background: var(--amarillo);
+    color: #23201d;
+    padding: 14px;
+    border-radius: 6px;
+    font-weight: bold;
+    text-decoration: none;
+  }
+  footer { margin-top: 28px; font-size: 0.95rem; }
+</style>
+</head>
+<body>
+<div class="pagina">
+  <header>
+    <h1>MyN</h1>
+    <p>Comida casera</p>
+  </header>
+
+  <h2>Nuestra carta</h2>
+  <div id="carta"></div>
+
+  <p class="total">Total: S/ <span id="total">0</span></p>
+  <a class="pedir" id="pedir" target="_blank" rel="noopener">Pedir por WhatsApp</a>
+  <p id="aviso" role="status"></p>
+  <p>Si no se abre WhatsApp, copia el enlace y pégalo en tu navegador:</p>
+  <p><button type="button" id="copiar">Copiar enlace</button></p>
+  <p id="enlace" style="word-break: break-all; font-size: 0.85rem; user-select: all;"></p>
+
+  <footer>
+    <p><b>Horario:</b> 8:00 a. m. a 3:00 p. m.<br>
+       <b>Dirección:</b> Augusto Figueroa 227<br>
+       <b>WhatsApp:</b> 940 543 086</p>
+  </footer>
+</div>
+
+<script>
+  // Número con código de país (51 = Perú)
+  const numero = "51940543086";
+
+  const platos = [
+    { nombre: "Lomo saltado", precio: 12 },
+    { nombre: "Bisteck a lo pobre", precio: 12 },
+    { nombre: "Pollo a la plancha", precio: 12 },
+    { nombre: "Saltado de pollo", precio: 12 }
+  ];
+  const cantidades = [0, 0, 0, 0];
+
+  const carta = document.getElementById("carta");
+
+  // Dibuja cada plato de la lista
+  platos.forEach(function (plato, i) {
+    carta.innerHTML +=
+      '<div class="plato">' +
+        '<div><strong>' + plato.nombre + '</strong>S/ ' + plato.precio + '</div>' +
+        '<div class="controles">' +
+          '<button onclick="cambiar(' + i + ', -1)" aria-label="Quitar ' + plato.nombre + '">−</button>' +
+          '<span id="cant' + i + '">0</span>' +
+          '<button onclick="cambiar(' + i + ', 1)" aria-label="Agregar ' + plato.nombre + '">+</button>' +
+        '</div>' +
+      '</div>';
+  });
+
+  // Suma o resta platos y actualiza el total
+  function cambiar(i, valor) {
+    cantidades[i] = Math.max(0, cantidades[i] + valor);
+    document.getElementById("cant" + i).textContent = cantidades[i];
+    actualizar();
+  }
+
+  function actualizar() {
+    let total = 0;
+    let mensaje = "Hola, quiero pedir:\n";
+    platos.forEach(function (plato, i) {
+      if (cantidades[i] > 0) {
+        total += cantidades[i] * plato.precio;
+        mensaje += cantidades[i] + " x " + plato.nombre + "\n";
+      }
+    });
+    mensaje += "Total: S/ " + total;
+    document.getElementById("total").textContent = total;
+    document.getElementById("aviso").textContent = "";
+
+    const boton = document.getElementById("pedir");
+    // En celular se usa wa.me y en computadora WhatsApp Web
+    const esCelular = /Android|iPhone|iPad/i.test(navigator.userAgent);
+    if (esCelular) {
+      boton.href = "https://wa.me/" + numero + "?text=" + encodeURIComponent(mensaje);
+    } else {
+      boton.href = "https://web.whatsapp.com/send?phone=" + numero + "&text=" + encodeURIComponent(mensaje);
+    }
+    document.getElementById("enlace").textContent = boton.href;
+  }
+
+  // Copia el enlace; si no se puede, avisa para copiarlo a mano
+  document.getElementById("copiar").addEventListener("click", function () {
+    const aviso = document.getElementById("aviso");
+    const texto = document.getElementById("enlace").textContent;
+    const fallo = function () { aviso.textContent = "Mantén presionado el enlace de abajo para copiarlo."; };
+    if (!navigator.clipboard) { fallo(); return; }
+    navigator.clipboard.writeText(texto).then(function () {
+      aviso.textContent = "Enlace copiado.";
+    }, fallo);
+  });
+
+  // Si no eligió nada, no se abre WhatsApp
+  document.getElementById("pedir").addEventListener("click", function (e) {
+    if (cantidades.every(function (c) { return c === 0; })) {
+      e.preventDefault();
+      document.getElementById("aviso").textContent = "Primero elige al menos un plato.";
+    }
+  });
+
+  actualizar();
+</script>
+</body>
+</html>
